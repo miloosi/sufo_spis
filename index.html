@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SUFO Spis" />
+  <meta name="theme-color" content="#4C6267" />
+  <title>SUFO Inwentaryzacja</title>
+
+  <!-- Ikona PWA (generowana również dynamicznie jako PNG dla iOS) -->
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%234C6267'/%3E%3Ctext x='90' y='105' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='900' font-size='48' fill='%23FFFDEC'%3ESUFO%3C/text%3E%3C/svg%3E" />
+
+  <!-- Biblioteka skanera QR / kodów kreskowych dla iOS Safari i Android Chrome -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --sufo-bg: #93AEB4;
+      --sufo-primary: #4C6267;
+      --sufo-primary-dark: #3b4e52;
+      --sufo-cream: #FFFDEC;
+      --sufo-dark: #000D12;
+      --sufo-dark-muted: rgba(0, 13, 18, 0.65);
+      --sufo-warn-bg: #FFF3CD;
+      --sufo-warn-text: #7A4F01;
+      --sufo-green: #2E7D32;
+      --sufo-danger: #B71C1C;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--sufo-bg);
+      color: var(--sufo-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--sufo-primary);
+      color: var(--sufo-cream);
+      padding: calc(12px + var(--safe-top)) 14px 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0, 13, 18, 0.18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-badge {
+      background: var(--sufo-cream);
+      color: var(--sufo-primary);
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .title-main {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--sufo-cream);
+    }
+
+    .title-sub {
+      font-size: 11px;
+      color: rgba(255, 253, 236, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: rgba(255, 253, 236, 0.14);
+      color: var(--sufo-cream);
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 253, 236, 0.28);
+    }
+
+    /* MAIN CONTENT */
+    main {
+      flex: 1;
+      padding: 12px 12px calc(108px + var(--safe-bottom)) 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* INPUTS & SEARCH */
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(76, 98, 103, 0.45);
+      background: var(--sufo-cream);
+      color: var(--sufo-dark);
+      font-size: 16px; /* 16px zapobiega auto-zoomowi w iOS Safari */
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--sufo-primary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--sufo-primary);
+      pointer-events: none;
+      display: flex;
+    }
+
+    /* FILTER CHIPS */
+    .chips-row {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      border: 1px solid rgba(76, 98, 103, 0.35);
+      background: rgba(255, 253, 236, 0.78);
+      color: var(--sufo-dark);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--sufo-primary);
+      color: var(--sufo-cream);
+      border-color: var(--sufo-primary);
+    }
+
+    /* CARDS */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--sufo-cream);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 6px rgba(0, 13, 18, 0.1);
+    }
+
+    .card-clickable {
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .card-clickable:active {
+      transform: scale(0.985);
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--sufo-dark);
+      line-height: 1.28;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--sufo-dark-muted);
+      margin-top: 3px;
+    }
+
+    .item-right {
+      text-align: right;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .item-qty {
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--sufo-primary);
+    }
+
+    .item-qty.done {
+      color: var(--sufo-green);
+      font-size: 15px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sufo-dark-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-badge.synced {
+      color: var(--sufo-primary);
+    }
+
+    .status-badge.done {
+      color: var(--sufo-green);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--sufo-dark);
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    /* BUTTONS */
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 11px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--sufo-primary);
+      color: var(--sufo-cream);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background: var(--sufo-primary-dark);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--sufo-primary);
+      border: 1.5px solid var(--sufo-primary);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--sufo-danger);
+      border: 1.5px solid var(--sufo-danger);
+    }
+
+    .btn-danger {
+      background: var(--sufo-danger);
+      color: #ffffff;
+    }
+
+    .section-card h3 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+      color: var(--sufo-dark);
+    }
+
+    .section-card p {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(0, 13, 18, 0.78);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    /* BOTTOM NAVIGATION + CENTRAL QR FAB */
+    .bottom-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .bottom-nav {
+      pointer-events: auto;
+      background: var(--sufo-cream);
+      border-top: 1px solid rgba(0, 13, 18, 0.12);
+      padding: 6px 6px calc(8px + var(--safe-bottom)) 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 84px 1fr 1fr;
+      align-items: center;
+      box-shadow: 0 -2px 10px rgba(0, 13, 18, 0.12);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: rgba(0, 13, 18, 0.58);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--sufo-primary);
+    }
+
+    .nav-btn.active .nav-icon-pill {
+      background: rgba(147, 174, 180, 0.45);
+    }
+
+    .nav-icon-pill {
+      width: 44px;
+      height: 28px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fab-qr {
+      pointer-events: auto;
+      position: fixed;
+      left: 50%;
+      bottom: calc(26px + var(--safe-bottom));
+      transform: translateX(-50%);
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 3px solid var(--sufo-cream);
+      background: var(--sufo-primary);
+      color: var(--sufo-cream);
+      box-shadow: 0 6px 18px rgba(0, 13, 18, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 35;
+    }
+
+    .fab-qr:active {
+      transform: translateX(-50%) scale(0.94);
+      background: var(--sufo-primary-dark);
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 13, 18, 0.62);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-height: 620px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--sufo-cream);
+      color: var(--sufo-dark);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 13, 18, 0.35);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 12px 0;
+      color: var(--sufo-dark);
+    }
+
+    .warn-banner {
+      background: var(--sufo-warn-bg);
+      color: var(--sufo-warn-text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sufo-primary);
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(76, 98, 103, 0.45);
+      background: #ffffff;
+      color: var(--sufo-dark);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--sufo-primary);
+    }
+
+    .unit-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .unit-btn {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(76, 98, 103, 0.4);
+      background: #ffffff;
+      color: var(--sufo-dark);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .unit-btn.active {
+      background: var(--sufo-primary);
+      color: var(--sufo-cream);
+      border-color: var(--sufo-primary);
+    }
+
+    .calc-preview {
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 19px;
+      margin-top: 4px;
+      color: var(--sufo-primary);
+    }
+
+    .calc-preview.error {
+      color: var(--sufo-danger);
+    }
+
+    .calc-keys {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+
+    .calc-key {
+      padding: 11px 0;
+      border-radius: 9px;
+      border: none;
+      background: rgba(147, 174, 180, 0.42);
+      color: var(--sufo-dark);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .calc-key.clear {
+      color: var(--sufo-danger);
+      font-size: 15px;
+    }
+
+    .calc-key:active {
+      background: rgba(147, 174, 180, 0.72);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* FULLSCREEN CAMERA SCANNER OVERLAY */
+    .scanner-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000D12;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      color: var(--sufo-cream);
+    }
+
+    .scanner-overlay.open {
+      display: flex;
+    }
+
+    .scanner-header {
+      padding: calc(14px + var(--safe-top)) 16px 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 13, 18, 0.9);
+    }
+
+    .scanner-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+    }
+
+    #qr-reader {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #qr-reader video {
+      border-radius: 14px;
+      object-fit: cover;
+    }
+
+    .scanner-hint {
+      margin-top: 14px;
+      font-size: 13px;
+      text-align: center;
+      color: rgba(255, 253, 236, 0.85);
+      max-width: 340px;
+      line-height: 1.4;
+    }
+
+    /* TOAST / SNACKBAR */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(112px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: var(--sufo-dark);
+      color: var(--sufo-cream);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      max-width: calc(100% - 28px);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
+      box-shadow: 0 4px 14px rgba(0, 13, 18, 0.3);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GÓRNY PASEK -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">SUFO</div>
+      <div class="title-wrap">
+        <span class="title-main">Spis z natury</span>
+        <span class="title-sub" id="sync-status-label">Wszystko zsynchronizowane</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="btn-manual-add" title="Wpisz ręcznie" aria-label="Wpisz ręcznie">+</button>
+  </header>
+
+  <!-- GŁÓWNA TREŚĆ -->
+  <main>
+    <!-- ZAKŁADKA 0: SPIS -->
+    <section id="tab-0" class="tab-view active">
+      <div class="search-box">
+        <span class="search-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <input type="search" id="search-inventory" placeholder="Szukaj w spisie..." autocomplete="off" />
+      </div>
+      <div id="inventory-list" class="list-stack"></div>
+    </section>
+
+    <!-- ZAKŁADKA 1: KATALOG -->
+    <section id="tab-1" class="tab-view">
+      <div class="search-box">
+        <span class="search-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <input type="search" id="search-catalog" placeholder="Szukaj w katalogu..." autocomplete="off" />
+      </div>
+      <div class="chips-row" id="catalog-filters">
+        <button class="chip active" data-filter="0" id="chip-all">Wszystkie (0)</button>
+        <button class="chip" data-filter="1" id="chip-rem">Zostało (0)</button>
+        <button class="chip" data-filter="2" id="chip-done">Policzone (0)</button>
+      </div>
+      <div id="catalog-list" class="list-stack"></div>
+    </section>
+
+    <!-- ZAKŁADKA 2: EKSPORT / BAZA -->
+    <section id="tab-2" class="tab-view">
+      <div class="list-stack">
+        <div class="card section-card">
+          <h3>Wspólny Arkusz Google (Wi-Fi)</h3>
+          <p id="cloud-summary-text">Pozycji w spisie: 0 (do wysłania: 0). Duplikaty z innych telefonów zostaną połączone według najświeższego zapisu.</p>
+          <button class="btn btn-primary" id="btn-push-cloud">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V7"/><path d="m8 11 4-4 4 4"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/></svg>
+            <span id="btn-push-label">Wyślij spis do chmury</span>
+          </button>
+        </div>
+
+        <div class="card section-card">
+          <h3>Pliki CSV / Comarch Optima</h3>
+          <p id="catalog-count-text">Produktów w katalogu lokalnym: 0</p>
+          <div class="btn-stack">
+            <input type="file" id="csv-file-input" accept=".csv,.txt,text/csv,text/plain" class="hidden" />
+            <button class="btn btn-outline" id="btn-import-csv">Importuj bazę z Optimy (CSV)</button>
+            <button class="btn btn-primary" id="btn-export-csv">Zapisz spis jako CSV (Excel)</button>
+            <button class="btn btn-outline" id="btn-export-optima">Eksport do Comarch Optima (.txt)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 3: OPCJE -->
+    <section id="tab-3" class="tab-view">
+      <div class="list-stack">
+        <div class="card section-card">
+          <h3>Połączenie z Arkuszem Google</h3>
+          <p>Aplikacja jest już podpięta pod arkusz SUFO. Możesz zmienić link ręcznie lub zeskanować skanerem QR kod konfiguracyjny <strong>SUFO_CONFIG:</strong>.</p>
+          <div class="field">
+            <label for="input-sheet-url">URL skryptu Google Apps Script</label>
+            <input type="url" id="input-sheet-url" placeholder="https://script.google.com/macros/s/..." />
+          </div>
+          <div class="btn-stack">
+            <button class="btn btn-primary" id="btn-save-url">Zapisz adres</button>
+            <button class="btn btn-outline" id="btn-reset-url">Przywróć domyślny adres SUFO</button>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <h3>Czyszczenie pamięci telefonu</h3>
+          <p>Usuwa dane tylko z tego telefonu. Wpisy już wysłane do Arkusza Google pozostają bezpieczne w chmurze.</p>
+          <div class="btn-stack">
+            <button class="btn btn-danger-outline" id="btn-clear-inventory">Wyczyść spis (0)</button>
+            <button class="btn btn-danger-outline" id="btn-clear-catalog">Wyczyść katalog (0)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DOLNY PASEK + CENTRALNY PRZYCISK QR -->
+  <div class="bottom-wrap">
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="0">
+        <span class="nav-icon-pill">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        </span>
+        <span>Spis</span>
+      </button>
+      <button class="nav-btn" data-tab="1">
+        <span class="nav-icon-pill">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+        </span>
+        <span>Katalog</span>
+      </button>
+      <div></div>
+      <button class="nav-btn" data-tab="2">
+        <span class="nav-icon-pill">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V7"/><path d="m8 11 4-4 4 4"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/></svg>
+        </span>
+        <span>Eksport</span>
+      </button>
+      <button class="nav-btn" data-tab="3">
+        <span class="nav-icon-pill">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span>Opcje</span>
+      </button>
+    </nav>
+    <button class="fab-qr" id="btn-open-scanner" aria-label="Skanuj kod QR">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+        <rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/>
+        <path d="M13 13h2v2h-2zM16 16h1v1h-1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- MODAL WPISYWANIA ILOŚCI I MINIKALKULATORA -->
+  <div class="modal-backdrop" id="entry-modal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="entry-modal-title">Nowy wpis w spisie</h2>
+      <div class="warn-banner hidden" id="duplicate-warning">
+        <span>⚠️</span>
+        <span id="duplicate-warning-text"></span>
+      </div>
+
+      <div class="field">
+        <label for="entry-code">Kod produktu / QR</label>
+        <input type="text" id="entry-code" placeholder="np. KOL-PPR-20" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="entry-name">Nazwa towaru</label>
+        <input type="text" id="entry-name" placeholder="Wpisz nazwę przy pierwszym skanie" autocomplete="off" />
+      </div>
+
+      <div class="unit-toggle">
+        <button type="button" class="unit-btn active" data-unit="szt.">Sztuki (szt.)</button>
+        <button type="button" class="unit-btn" data-unit="mb">Metry (mb)</button>
+      </div>
+
+      <div class="field" style="margin-bottom: 4px;">
+        <label for="entry-expr">Ilość lub działanie (np. 3*50+12,5)</label>
+        <input type="text" id="entry-expr" inputmode="decimal" placeholder="Wpisz ilość..." autocomplete="off" />
+        <div class="calc-preview" id="calc-preview"></div>
+      </div>
+
+      <div class="calc-keys">
+        <button type="button" class="calc-key" data-sym="+">+</button>
+        <button type="button" class="calc-key" data-sym="-">−</button>
+        <button type="button" class="calc-key" data-sym="×">×</button>
+        <button type="button" class="calc-key" data-sym=",">,</button>
+        <button type="button" class="calc-key clear" data-sym="C">C</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="btn-entry-cancel">Anuluj</button>
+        <button type="button" class="btn btn-primary" id="btn-entry-save" disabled>Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL POTWIERDZENIA CZYSZCZENIA -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-box">
+      <h2 class="modal-title" id="confirm-title">Potwierdź</h2>
+      <p id="confirm-text" style="font-size: 14px; line-height: 1.45; margin: 0 0 16px 0;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="btn-confirm-cancel">Anuluj</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-ok">Wyczyść</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EKRAN SKANERA APARATU -->
+  <div class="scanner-overlay" id="scanner-overlay">
+    <div class="scanner-header">
+      <strong style="font-size: 16px;">Skanuj kod QR lub kreskowy</strong>
+      <button class="icon-btn" id="btn-close-scanner" aria-label="Zamknij skaner">✕</button>
+    </div>
+    <div class="scanner-body">
+      <div id="qr-reader"></div>
+      <p class="scanner-hint" id="scanner-hint">Skieruj aparat na kod QR lub kod kreskowy. Jeśli iPhone zapyta o dostęp do aparatu, wybierz „Pozwól”.</p>
+    </div>
+  </div>
+
+  <!-- POWIADOMIENIE (TOAST) -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- KONFIGURACJA DOMYŚLNA ---
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxSimXj_1ResY1EuN_RB2M4_H2WpZwVx6r_T73cPHwccjyktXJLxZ6XjukIsmOF-JOpmQ/exec";
+    const KEYS = {
+      INVENTORY: "sufo_inventory_v1",
+      CATALOG: "sufo_catalog_v1",
+      URL: "sufo_sheet_url_v1"
+    };
+
+    // Wygeneruj dynamiczną ikonę PNG 180x180 dla „Do ekranu początkowego” w iOS Safari
+    (function setupAppleTouchIcon() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#4C6267";
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.fillStyle = "#FFFDEC";
+        ctx.font = "900 48px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SUFO", 90, 92);
+        const link = document.createElement("link");
+        link.rel = "apple-touch-icon";
+        link.href = canvas.toDataURL("image/png");
+        document.head.appendChild(link);
+      } catch (_) {}
+    })();
+
+    // --- STAN APLIKACJI ---
+    let inventory = loadJson(KEYS.INVENTORY, []);
+    let catalog = loadJson(KEYS.CATALOG, []);
+    let sheetUrl = (localStorage.getItem(KEYS.URL) || "").trim() || DEFAULT_SHEET_URL;
+    let activeTab = 0;
+    let catalogFilter = 0;
+    let entryUnit = "szt.";
+    let isSyncing = false;
+    let html5QrCode = null;
+    let scannerRunning = false;
+    let confirmAction = null;
+    let toastTimer = null;
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(KEYS.INVENTORY, JSON.stringify(inventory));
+      localStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      localStorage.setItem(KEYS.URL, sheetUrl);
+    }
+
+    // --- BEZPIECZNY PARSER MINIKALKULATORA (BEZ eval) ---
+    function evaluateQuantity(raw) {
+      const expr = (raw || "")
+        .replace(/,/g, ".")
+        .replace(/[×xX]/g, "*")
+        .replace(/\s+/g, "");
+      if (!expr) return null;
+      let pos = 0;
+
+      function parseExpr() {
+        let x = parseTerm();
+        while (pos < expr.length) {
+          const ch = expr[pos];
+          if (ch === "+") { pos++; x += parseTerm(); }
+          else if (ch === "-") { pos++; x -= parseTerm(); }
+          else break;
+        }
+        return x;
+      }
+
+      function parseTerm() {
+        let x = parseFactor();
+        while (pos < expr.length) {
+          const ch = expr[pos];
+          if (ch === "*") { pos++; x *= parseFactor(); }
+          else if (ch === "/") {
+            pos++;
+            const d = parseFactor();
+            if (d === 0) throw new Error("div0");
+            x /= d;
+          } else break;
+        }
+        return x;
+      }
+
+      function parseFactor() {
+        if (expr[pos] === "+") { pos++; return parseFactor(); }
+        if (expr[pos] === "-") { pos++; return -parseFactor(); }
+        if (expr[pos] === "(") {
+          pos++;
+          const x = parseExpr();
+          if (expr[pos] === ")") pos++;
+          return x;
+        }
+        const start = pos;
+        while (pos < expr.length && ((expr[pos] >= "0" && expr[pos] <= "9") || expr[pos] === ".")) {
+          pos++;
+        }
+        if (start === pos) throw new Error("nan");
+        const num = Number(expr.slice(start, pos));
+        if (!Number.isFinite(num)) throw new Error("nan");
+        return num;
+      }
+
+      try {
+        const res = parseExpr();
+        if (pos === expr.length && Number.isFinite(res)) return Math.round(res * 10000) / 10000;
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function formatQty(val) {
+      const rounded = Math.round(Number(val) * 1000) / 1000;
+      return String(rounded).replace(".", ",");
+    }
+
+    function formatTimeHM(ts) {
+      const d = new Date(ts);
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    // --- RENDEROWANIE INTERFEJSU ---
+    function renderAll() {
+      const unsynced = inventory.filter((i) => !i.synced).length;
+      document.getElementById("sync-status-label").textContent =
+        unsynced > 0 ? `Offline: ${unsynced} do wysłania` : "Wszystko zsynchronizowane";
+
+      document.getElementById("cloud-summary-text").textContent =
+        `Pozycji w spisie: ${inventory.length} (do wysłania: ${unsynced}). Duplikaty z innych telefonów zostaną połączone według najświeższego zapisu.`;
+
+      document.getElementById("catalog-count-text").textContent =
+        `Produktów w katalogu lokalnym: ${catalog.length}`;
+
+      document.getElementById("input-sheet-url").value = sheetUrl;
+
+      const btnClearInv = document.getElementById("btn-clear-inventory");
+      btnClearInv.textContent = `Wyczyść spis (${inventory.length})`;
+      btnClearInv.disabled = inventory.length === 0;
+
+      const btnClearCat = document.getElementById("btn-clear-catalog");
+      btnClearCat.textContent = `Wyczyść katalog (${catalog.length})`;
+      btnClearCat.disabled = catalog.length === 0;
+
+      renderInventory();
+      renderCatalog();
+    }
+
+    function renderInventory() {
+      const q = document.getElementById("search-inventory").value.trim().toLowerCase();
+      document.getElementById("search-inventory").placeholder = `Szukaj w spisie (${inventory.length})...`;
+
+      const filtered = inventory
+        .filter((e) => e.code.toLowerCase().includes(q) || e.name.toLowerCase().includes(q))
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      const container = document.getElementById("inventory-list");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">Brak pozycji w spisie.<br/>Kliknij przycisk skanera QR na dole, „+” u góry lub wybierz produkt z zakładki Katalog.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((e) => `
+        <div class="card card-clickable" data-open-code="${escapeHtml(e.code)}">
+          <div class="item-row">
+            <div class="item-left">
+              <div class="item-name">${escapeHtml(e.name)}</div>
+              <div class="item-meta">Kod: ${escapeHtml(e.code)} • ${formatTimeHM(e.timestamp)}</div>
+            </div>
+            <div class="item-right">
+              <div class="item-qty">${formatQty(e.quantity)} ${escapeHtml(e.unit)}</div>
+              <div class="status-badge ${e.synced ? "synced" : ""}">
+                ${e.synced ? "☁ Wysłano" : "● Offline"}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("search-catalog").value.trim().toLowerCase();
+      document.getElementById("search-catalog").placeholder = `Szukaj w katalogu (${catalog.length})...`;
+
+      const invMap = new Map();
+      inventory.forEach((e) => invMap.set(e.code.toUpperCase(), e));
+
+      let countedCount = 0;
+      catalog.forEach((item) => {
+        if (invMap.has(item.code.toUpperCase())) countedCount++;
+      });
+      const remCount = catalog.length - countedCount;
+
+      document.getElementById("chip-all").textContent = `Wszystkie (${catalog.length})`;
+      document.getElementById("chip-rem").textContent = `Zostało (${remCount})`;
+      document.getElementById("chip-done").textContent = `Policzone (${countedCount})`;
+
+      const container = document.getElementById("catalog-list");
+      if (catalog.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            Katalog jest pusty.<br/>Zaimportuj listę towarów z Optimy (CSV: Kod;Nazwa;Jednostka).
+            <div style="margin-top: 14px;">
+              <button class="btn btn-primary" id="btn-empty-import" style="max-width: 240px;">Importuj bazę CSV</button>
+            </div>
+          </div>`;
+        const btn = document.getElementById("btn-empty-import");
+        if (btn) btn.addEventListener("click", () => document.getElementById("csv-file-input").click());
+        return;
+      }
+
+      const filtered = catalog.filter((item) => {
+        const isDone = invMap.has(item.code.toUpperCase());
+        if (catalogFilter === 1 && isDone) return false;
+        if (catalogFilter === 2 && !isDone) return false;
+        return item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">Brak pozycji pasujących do filtra.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((item) => {
+        const entry = invMap.get(item.code.toUpperCase());
+        const rightHtml = entry
+          ? `<div class="item-qty done">✓ ${formatQty(entry.quantity)} ${escapeHtml(entry.unit)}</div>
+             <div class="status-badge done">Policzono</div>`
+          : `<div class="status-badge">Do policzenia</div>`;
+
+        return `
+          <div class="card card-clickable" data-open-code="${escapeHtml(item.code)}">
+            <div class="item-row">
+              <div class="item-left">
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-meta">Kod: ${escapeHtml(item.code)} • jedn.: ${escapeHtml(item.unit)}</div>
+              </div>
+              <div class="item-right">${rightHtml}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // --- ZAKŁADKI ---
+    function switchTab(idx) {
+      activeTab = idx;
+      document.querySelectorAll(".tab-view").forEach((sec, i) => sec.classList.toggle("active", i === idx));
+      document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", Number(btn.dataset.tab) === idx));
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(Number(btn.dataset.tab)));
+    });
+
+    document.getElementById("search-inventory").addEventListener("input", renderInventory);
+    document.getElementById("search-catalog").addEventListener("input", renderCatalog);
+
+    document.getElementById("catalog-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      catalogFilter = Number(chip.dataset.filter);
+      document.querySelectorAll("#catalog-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
+      renderCatalog();
+    });
+
+    // Kliknięcie karty na liście Spis lub Katalog
+    document.body.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-open-code]");
+      if (card) {
+        openEntryModal(card.dataset.openCode);
+      }
+    });
+
+    // --- MODAL WPISYWANIA ILOŚCI ---
+    const entryModal = document.getElementById("entry-modal");
+    const elCode = document.getElementById("entry-code");
+    const elName = document.getElementById("entry-name");
+    const elExpr = document.getElementById("entry-expr");
+    const elPreview = document.getElementById("calc-preview");
+    const elSaveBtn = document.getElementById("btn-entry-save");
+
+    function setUnit(u) {
+      entryUnit = (u && (u.toLowerCase() === "mb" || u.toLowerCase() === "m")) ? "mb" : "szt.";
+      document.querySelectorAll(".unit-btn").forEach((b) => b.classList.toggle("active", b.dataset.unit === entryUnit));
+      updateEntryValidation();
+    }
+
+    function updateEntryValidation() {
+      const raw = elExpr.value;
+      const val = evaluateQuantity(raw);
+      if (!raw.trim()) {
+        elPreview.textContent = "";
+        elPreview.classList.remove("error");
+      } else if (val !== null && val >= 0) {
+        elPreview.textContent = `Wynik: ${formatQty(val)} ${entryUnit}`;
+        elPreview.classList.remove("error");
+      } else {
+        elPreview.textContent = "Dokończ działanie...";
+        elPreview.classList.add("error");
+      }
+      elSaveBtn.disabled = !(elCode.value.trim() && elName.value.trim() && val !== null && val >= 0);
+    }
+
+    function openEntryModal(rawScanned) {
+      const parts = String(rawScanned || "").split("|").map((s) => s.trim());
+      const parsedCode = parts[0] || "";
+      const parsedName = parts[1] || "";
+      const parsedUnit = parts[2] || "";
+
+      const existing = parsedCode
+        ? inventory.find((e) => e.code.toUpperCase() === parsedCode.toUpperCase())
+        : null;
+      const catMatch = parsedCode
+        ? catalog.find((c) => c.code.toUpperCase() === parsedCode.toUpperCase())
+        : null;
+
+      document.getElementById("entry-modal-title").textContent =
+        existing ? "Aktualizacja pozycji" : "Nowy wpis w spisie";
+
+      const warnBox = document.getElementById("duplicate-warning");
+      if (existing) {
+        document.getElementById("duplicate-warning-text").textContent =
+          `Ten towar znajduje się już w spisie (${formatQty(existing.quantity)} ${existing.unit} o ${formatTimeHM(existing.timestamp)}). Zapis nadpisze go najświeższym wynikiem.`;
+        warnBox.classList.remove("hidden");
+      } else {
+        warnBox.classList.add("hidden");
+      }
+
+      elCode.value = parsedCode;
+      elName.value = (existing && existing.name) || parsedName || (catMatch && catMatch.name) || "";
+      setUnit((existing && existing.unit) || parsedUnit || (catMatch && catMatch.unit) || "szt.");
+      elExpr.value = "";
+      updateEntryValidation();
+
+      entryModal.classList.add("open");
+
+      // Automatyczny fokus: jeśli kod i nazwa są już wypełnione, od razu przeskocz do pola ilości
+      setTimeout(() => {
+        if (elCode.value && elName.value) elExpr.focus();
+        else if (elCode.value) elName.focus();
+        else elCode.focus();
+      }, 80);
+    }
+
+    function closeEntryModal() {
+      entryModal.classList.remove("open");
+    }
+
+    document.getElementById("btn-manual-add").addEventListener("click", () => openEntryModal(""));
+    document.getElementById("btn-entry-cancel").addEventListener("click", closeEntryModal);
+    entryModal.addEventListener("click", (e) => { if (e.target === entryModal) closeEntryModal(); });
+
+    elCode.addEventListener("input", updateEntryValidation);
+    elName.addEventListener("input", updateEntryValidation);
+    elExpr.addEventListener("input", () => {
+      elExpr.value = elExpr.value.replace(/[^0-9+\-*/×xX,.()]/g, "");
+      updateEntryValidation();
+    });
+
+    document.querySelectorAll(".unit-btn").forEach((b) => {
+      b.addEventListener("click", () => setUnit(b.dataset.unit));
+    });
+
+    document.querySelectorAll(".calc-key").forEach((k) => {
+      k.addEventListener("click", () => {
+        const sym = k.dataset.sym;
+        if (sym === "C") elExpr.value = "";
+        else elExpr.value += sym;
+        updateEntryValidation();
+        elExpr.focus();
+      });
+    });
+
+    elSaveBtn.addEventListener("click", () => {
+      const code = elCode.value.trim();
+      const name = elName.value.trim();
+      const qty = evaluateQuantity(elExpr.value);
+      if (!code || !name || qty === null || qty < 0) return;
+
+      const entry = {
+        code,
+        name,
+        quantity: qty,
+        unit: entryUnit,
+        timestamp: Date.now(),
+        synced: false
+      };
+
+      inventory = inventory.filter((e) => e.code.toUpperCase() !== code.toUpperCase());
+      inventory.push(entry);
+
+      if (!catalog.some((c) => c.code.toUpperCase() === code.toUpperCase())) {
+        catalog.push({ code, name, unit: entryUnit });
+        catalog.sort((a, b) => a.code.localeCompare(b.code, "pl"));
+      }
+
+      saveState();
+      closeEntryModal();
+      renderAll();
+      showToast(`Zapisano: ${name} (${formatQty(qty)} ${entryUnit})`);
+    });
+
+    // --- SKANER APARATU (iOS SAFARI + ANDROID) ---
+    const scannerOverlay = document.getElementById("scanner-overlay");
+    const scannerHint = document.getElementById("scanner-hint");
+
+    async function openScanner() {
+      if (typeof Html5Qrcode === "undefined") {
+        showToast("Skaner wymaga jednorazowego załadowania strony w zasięgu Wi-Fi.");
+        return;
+      }
+      scannerOverlay.classList.add("open");
+      scannerHint.textContent = "Uruchamianie aparatu...";
+
+      try {
+        if (!html5QrCode) {
+          const formats = [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.CODE_128
+          ];
+          html5QrCode = new Html5Qrcode("qr-reader", { formatsToSupport: formats, verbose: false });
+        }
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 12,
+            qrbox: (w, h) => {
+              const size = Math.min(260, Math.floor(Math.min(w, h) * 0.72));
+              return { width: size, height: size };
+            },
+            aspectRatio: 1.0
+          },
+          (decodedText) => {
+            const raw = (decodedText || "").trim();
+            if (!raw) return;
+            closeScanner().then(() => {
+              if (raw.toUpperCase().startsWith("SUFO_CONFIG:")) {
+                sheetUrl = raw.slice(12).trim();
+                saveState();
+                renderAll();
+                showToast("Połączono ze wspólnym spisem SUFO!");
+              } else {
+                openEntryModal(raw);
+              }
+            });
+          },
+          () => {}
+        );
+        scannerRunning = true;
+        scannerHint.textContent = "Nakieruj ramkę na kod QR lub kod kreskowy na kuwecie.";
+      } catch (err) {
+        scannerRunning = false;
+        scannerHint.textContent = "Brak dostępu do aparatu. Upewnij się, że strona działa pod adresem https:// w Safari i zezwoliłeś na użycie aparatu.";
+      }
+    }
+
+    async function closeScanner() {
+      if (html5QrCode && scannerRunning) {
+        try {
+          await html5QrCode.stop();
+        } catch (_) {}
+        scannerRunning = false;
+      }
+      scannerOverlay.classList.remove("open");
+    }
+
+    document.getElementById("btn-open-scanner").addEventListener("click", openScanner);
+    document.getElementById("btn-close-scanner").addEventListener("click", closeScanner);
+
+    // --- SYNCHRONIZACJA Z ARKUSZEM GOOGLE (BEZ PREFLIGHT CORS) ---
+    document.getElementById("btn-push-cloud").addEventListener("click", async () => {
+      if (isSyncing) return;
+      if (!sheetUrl) {
+        switchTab(3);
+        showToast("Uzupełnij URL Arkusza Google w zakładce Opcje.");
+        return;
+      }
+      if (inventory.length === 0) {
+        showToast("Spis jest pusty.");
+        return;
+      }
+
+      isSyncing = true;
+      const btn = document.getElementById("btn-push-cloud");
+      const label = document.getElementById("btn-push-label");
+      btn.disabled = true;
+      label.textContent = "Wysyłanie...";
+
+      const payload = JSON.stringify({
+        items: inventory.map((e) => ({
+          code: e.code,
+          name: e.name,
+          quantity: e.quantity,
+          unit: e.unit,
+          timestamp: e.timestamp
+        }))
+      });
+
+      try {
+        // text/plain omija zapytanie OPTIONS (CORS preflight), a Google Apps Script poprawnie parsuje e.postData.contents
+        const resp = await fetch(sheetUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: payload,
+          redirect: "follow"
+        });
+
+        if (!resp.ok) throw new Error(`Kod serwera: ${resp.status}`);
+        const data = await resp.json().catch(() => ({ status: "ok" }));
+        if (data.status && data.status !== "ok") throw new Error(data.message || "Błąd skryptu Google");
+
+        inventory = inventory.map((e) => ({ ...e, synced: true }));
+        saveState();
+        renderAll();
+        showToast(`Wysłano ${inventory.length} pozycji do Arkusza Google!`);
+      } catch (err) {
+        showToast(`Brak sieci lub błąd wysyłki: ${err.message}`);
+      } finally {
+        isSyncing = false;
+        btn.disabled = false;
+        label.textContent = "Wyślij spis do chmury";
+      }
+    });
+
+    // --- IMPORT / EKSPORT PLIKÓW CSV I OPTIMA ---
+    document.getElementById("btn-import-csv").addEventListener("click", () => {
+      document.getElementById("csv-file-input").click();
+    });
+
+    document.getElementById("csv-file-input").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const imported = [];
+        text.split(/\r?\n/).forEach((line, idx) => {
+          const clean = line.replace(/^\uFEFF/, "").trim();
+          if (!clean) return;
+          const sep = clean.includes(";") ? ";" : (clean.includes("\t") ? "\t" : ",");
+          const parts = clean.split(sep).map((p) => p.trim().replace(/^"|"$/g, ""));
+          if (idx === 0 && parts.length >= 2 && (parts[0].toLowerCase().includes("kod") || parts[1].toLowerCase().includes("nazwa"))) {
+            return;
+          }
+          if (parts.length >= 2 && parts[0]) {
+            imported.push({
+              code: parts[0],
+              name: parts[1],
+              unit: (parts[2] && parts[2].trim()) ? parts[2].trim() : "szt."
+            });
+          }
+        });
+
+        if (imported.length === 0) {
+          showToast("Plik CSV jest pusty lub ma zły układ (Kod;Nazwa;Jednostka).");
+          return;
+        }
+
+        const merged = new Map();
+        catalog.forEach((c) => merged.set(c.code.toUpperCase(), c));
+        imported.forEach((c) => merged.set(c.code.toUpperCase(), c));
+        catalog = Array.from(merged.values()).sort((a, b) => a.code.localeCompare(b.code, "pl"));
+        saveState();
+        switchTab(1);
+        renderAll();
+        showToast(`Zaimportowano ${imported.length} pozycji do Katalogu.`);
+      } catch (err) {
+        showToast(`Błąd odczytu CSV: ${err.message}`);
+      }
+    });
+
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 200);
+    }
+
+    function fileDateTag() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    }
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      if (inventory.length === 0) { showToast("Spis jest pusty."); return; }
+      const rows = ["\uFEFFKod towaru;Nazwa;Ilość policzona;Jednostka;Czas zapisu"];
+      [...inventory]
+        .sort((a, b) => a.code.localeCompare(b.code, "pl"))
+        .forEach((e) => {
+          const safeName = e.name.replace(/"/g, '""');
+          rows.push(`${e.code};"${safeName}";${formatQty(e.quantity)};${e.unit};${formatDateTime(e.timestamp)}`);
+        });
+      downloadTextFile(`SUFO_spis_${fileDateTag()}.csv`, rows.join("\r\n"), "text/csv;charset=utf-8;");
+      showToast(`Pobrano plik CSV (${inventory.length} pozycji).`);
+    });
+
+    document.getElementById("btn-export-optima").addEventListener("click", () => {
+      if (inventory.length === 0) { showToast("Spis jest pusty."); return; }
+      const rows = [...inventory]
+        .sort((a, b) => a.code.localeCompare(b.code, "pl"))
+        .map((e) => `${e.code};${formatQty(e.quantity)}`);
+      downloadTextFile(`SUFO_Optima_import_${fileDateTag()}.txt`, rows.join("\r\n"), "text/plain;charset=utf-8;");
+      showToast(`Pobrano plik do Optimy (${inventory.length} pozycji).`);
+    });
+
+    // --- OPCJE I CZYSZCZENIE ---
+    document.getElementById("btn-save-url").addEventListener("click", () => {
+      sheetUrl = document.getElementById("input-sheet-url").value.trim();
+      saveState();
+      showToast("Zapisano adres Arkusza Google.");
+    });
+
+    document.getElementById("btn-reset-url").addEventListener("click", () => {
+      sheetUrl = DEFAULT_SHEET_URL;
+      saveState();
+      renderAll();
+      showToast("Przywrócono domyślny adres SUFO.");
+    });
+
+    const confirmModal = document.getElementById("confirm-modal");
+    function openConfirm(title, text, onOk) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-text").textContent = text;
+      confirmAction = onOk;
+      confirmModal.classList.add("open");
+    }
+
+    document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+      confirmModal.classList.remove("open");
+      confirmAction = null;
+    });
+
+    document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+      confirmModal.classList.remove("open");
+      if (confirmAction) confirmAction();
+      confirmAction = null;
+    });
+
+    document.getElementById("btn-clear-inventory").addEventListener("click", () => {
+      openConfirm(
+        "Wyczyścić spis?",
+        `Usunie wszystkie ${inventory.length} policzonych pozycji z pamięci tego telefonu (dane wysłane do Arkusza Google pozostaną w chmurze).`,
+        () => {
+          inventory = [];
+          saveState();
+          renderAll();
+          showToast("Wyczyszczono spis na telefonie.");
+        }
+      );
+    });
+
+    document.getElementById("btn-clear-catalog").addEventListener("click", () => {
+      openConfirm(
+        "Wyczyścić katalog?",
+        `Usunie ${catalog.length} produktów zaimportowanych do katalogu lokalnego.`,
+        () => {
+          catalog = [];
+          saveState();
+          renderAll();
+          showToast("Wyczyszczono katalog.");
+        }
+      );
+    });
+
+    // START
+    renderAll();
+  </script>
+</body>
+</html>
