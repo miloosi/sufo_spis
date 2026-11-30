@@ -884,31 +884,58 @@
   <script>
     // --- KONFIGURACJA DOMYŚLNA ---
     const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxSimXj_1ResY1EuN_RB2M4_H2WpZwVx6r_T73cPHwccjyktXJLxZ6XjukIsmOF-JOpmQ/exec";
-    const KEYS = {
-      INVENTORY: "sufo_inventory_v1",
-      CATALOG: "sufo_catalog_v1",
-      URL: "sufo_sheet_url_v1"
-    };
+ // Wygeneruj ikonę karty (favicon) i ikonę PNG dla iOS na bazie ic_sufo_logo.svg
+    (function setupBrandIcons() {
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const iw = img.naturalWidth || img.width || 180;
+          const ih = img.naturalHeight || img.height || 180;
+          const scale = Math.min(150 / iw, 150 / ih);
+          const w = iw * scale;
+          const h = ih * scale;
+          const x = (180 - w) / 2;
+          const y = (180 - h) / 2;
 
-    // Wygeneruj dynamiczną ikonę PNG 180x180 dla „Do ekranu początkowego” w iOS Safari
-    (function setupAppleTouchIcon() {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = 180;
-        canvas.height = 180;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#4C6267";
-        ctx.fillRect(0, 0, 180, 180);
-        ctx.fillStyle = "#FFFDEC";
-        ctx.font = "900 48px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("SUFO", 90, 92);
-        const link = document.createElement("link");
-        link.rel = "apple-touch-icon";
-        link.href = canvas.toDataURL("image/png");
-        document.head.appendChild(link);
-      } catch (_) {}
+          // 1. Pełny kwadrat dla iPhone'a (iOS sam zaokrągla rogi)
+          const cIos = document.createElement("canvas");
+          cIos.width = 180;
+          cIos.height = 180;
+          const ctxIos = cIos.getContext("2d");
+          ctxIos.fillStyle = "#4C6267";
+          ctxIos.fillRect(0, 0, 180, 180);
+          ctxIos.drawImage(img, x, y, w, h);
+
+          const touchLink = document.createElement("link");
+          touchLink.rel = "apple-touch-icon";
+          touchLink.href = cIos.toDataURL("image/png");
+          document.head.appendChild(touchLink);
+
+          // 2. Zaokrąglony kafelek dla karty przeglądarki (favicon)
+          const cFav = document.createElement("canvas");
+          cFav.width = 180;
+          cFav.height = 180;
+          const ctxFav = cFav.getContext("2d");
+          const r = 36;
+          ctxFav.fillStyle = "#4C6267";
+          ctxFav.beginPath();
+          ctxFav.moveTo(r, 0);
+          ctxFav.arcTo(180, 0, 180, 180, r);
+          ctxFav.arcTo(180, 180, 0, 180, r);
+          ctxFav.arcTo(0, 180, 0, 0, r);
+          ctxFav.arcTo(0, 0, 180, 0, r);
+          ctxFav.closePath();
+          ctxFav.fill();
+          ctxFav.drawImage(img, x, y, w, h);
+
+          const favLink = document.getElementById("favicon-link");
+          if (favLink) {
+            favLink.type = "image/png";
+            favLink.href = cFav.toDataURL("image/png");
+          }
+        } catch (_) {}
+      };
+      img.src = "ic_sufo_logo.svg";
     })();
 
     // --- STAN APLIKACJI ---
