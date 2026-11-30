@@ -884,6 +884,11 @@
   <script>
     // --- KONFIGURACJA DOMYŚLNA ---
     const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxSimXj_1ResY1EuN_RB2M4_H2WpZwVx6r_T73cPHwccjyktXJLxZ6XjukIsmOF-JOpmQ/exec";
+    const KEYS = {
+  INVENTORY: "sufo_inventory_v1",
+  CATALOG: "sufo_catalog_v1",
+  URL: "sufo_sheet_url_v1"
+};
  // Wygeneruj ikonę karty (favicon) i ikonę PNG dla iOS na bazie ic_sufo_logo.svg
     (function setupBrandIcons() {
       const img = new Image();
@@ -891,7 +896,7 @@
         try {
           const iw = img.naturalWidth || img.width || 180;
           const ih = img.naturalHeight || img.height || 180;
-          const scale = Math.min(150 / iw, 150 / ih);
+          const scale = Math.min(175 / iw, 175 / ih);
           const w = iw * scale;
           const h = ih * scale;
           const x = (180 - w) / 2;
