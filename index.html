@@ -2,14 +2,14 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SUFO Spis" />
   <meta name="theme-color" content="#4C6267" />
   <title>SUFO Inwentaryzacja</title>
 
-  <!-- Ikona PWA (generowana również dynamicznie jako PNG dla iOS) -->
+  <!-- Ikona PWA (aktualizowana dynamicznie z ic_sufo_logo.svg) -->
   <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%234C6267'/%3E%3Ctext x='90' y='105' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-weight='900' font-size='48' fill='%23FFFDEC'%3ESUFO%3C/text%3E%3C/svg%3E" />
 
   <!-- Biblioteka skanera QR / kodów kreskowych dla iOS Safari i Android Chrome -->
@@ -29,6 +29,9 @@
       --sufo-danger: #B71C1C;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --max-app-width: 680px;
     }
 
     * {
@@ -36,20 +39,32 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
-      height: 100%;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       background-color: var(--sufo-bg);
-      color: var(--sufo-dark);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      overscroll-behavior: none;
     }
 
     body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--sufo-bg);
+      color: var(--sufo-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+      touch-action: manipulation;
       display: flex;
       flex-direction: column;
-      min-height: 100dvh;
     }
 
     /* TOP BAR */
@@ -57,48 +72,60 @@
       position: sticky;
       top: 0;
       z-index: 20;
+      width: 100%;
       background: var(--sufo-primary);
       color: var(--sufo-cream);
-      padding: calc(12px + var(--safe-top)) 14px 12px 14px;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
+      box-shadow: 0 2px 8px rgba(0, 13, 18, 0.18);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: var(--max-app-width);
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 2px 8px rgba(0, 13, 18, 0.18);
+      gap: 8px;
+      min-width: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: clamp(8px, 2.4vw, 12px);
       min-width: 0;
+      flex: 1;
     }
 
-    .logo-badge {
-      background: var(--sufo-cream);
-      color: var(--sufo-primary);
-      font-weight: 900;
-      font-size: 15px;
-      letter-spacing: 0.4px;
-      padding: 5px 9px;
-      border-radius: 7px;
+    .brand-logo {
+      height: clamp(28px, 8.5vw, 44px);
+      width: auto;
+      max-width: min(140px, 34vw);
+      object-fit: contain;
       flex-shrink: 0;
+      display: block;
     }
 
     .title-wrap {
       display: flex;
       flex-direction: column;
       min-width: 0;
+      flex: 1;
     }
 
     .title-main {
-      font-size: 17px;
+      font-size: clamp(14px, 4.2vw, 17px);
       font-weight: 700;
       line-height: 1.2;
       color: var(--sufo-cream);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .title-sub {
-      font-size: 11px;
+      font-size: clamp(10px, 2.9vw, 11.5px);
       color: rgba(255, 253, 236, 0.85);
       white-space: nowrap;
       overflow: hidden;
@@ -109,13 +136,13 @@
       background: rgba(255, 253, 236, 0.14);
       color: var(--sufo-cream);
       border: none;
-      width: 40px;
-      height: 40px;
+      width: clamp(36px, 10vw, 40px);
+      height: clamp(36px, 10vw, 40px);
       border-radius: 10px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 500;
       cursor: pointer;
       flex-shrink: 0;
@@ -128,13 +155,16 @@
     /* MAIN CONTENT */
     main {
       flex: 1;
-      padding: 12px 12px calc(108px + var(--safe-bottom)) 12px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      width: 100%;
+      max-width: var(--max-app-width);
+      margin: 0 auto;
+      padding: 10px calc(10px + var(--safe-right)) calc(104px + var(--safe-bottom)) calc(10px + var(--safe-left));
     }
 
     .tab-view {
       display: none;
+      width: 100%;
+      min-width: 0;
     }
 
     .tab-view.active {
@@ -145,11 +175,12 @@
     .search-box {
       position: relative;
       margin-bottom: 10px;
+      width: 100%;
     }
 
     .search-box input {
       width: 100%;
-      padding: 12px 14px 12px 40px;
+      padding: 11px 12px 11px 38px;
       border-radius: 12px;
       border: 1.5px solid rgba(76, 98, 103, 0.45);
       background: var(--sufo-cream);
@@ -164,7 +195,7 @@
 
     .search-icon {
       position: absolute;
-      left: 13px;
+      left: 12px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--sufo-primary);
@@ -175,21 +206,29 @@
     /* FILTER CHIPS */
     .chips-row {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       margin-bottom: 10px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       padding-bottom: 2px;
+      max-width: 100%;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
     }
 
     .chip {
       border: 1px solid rgba(76, 98, 103, 0.35);
       background: rgba(255, 253, 236, 0.78);
       color: var(--sufo-dark);
-      font-size: 12px;
+      font-size: clamp(11px, 3.1vw, 12.5px);
       font-weight: 600;
-      padding: 7px 12px;
+      padding: 7px 11px;
       border-radius: 999px;
       white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
     }
 
@@ -204,13 +243,17 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      width: 100%;
+      min-width: 0;
     }
 
     .card {
+      width: 100%;
       background: var(--sufo-cream);
       border-radius: 12px;
-      padding: 14px;
+      padding: clamp(11px, 3.2vw, 14px);
       box-shadow: 0 2px 6px rgba(0, 13, 18, 0.1);
+      overflow: hidden;
     }
 
     .card-clickable {
@@ -226,7 +269,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      min-width: 0;
     }
 
     .item-left {
@@ -236,16 +280,18 @@
 
     .item-name {
       font-weight: 700;
-      font-size: 15px;
+      font-size: clamp(14px, 3.8vw, 15.5px);
       color: var(--sufo-dark);
       line-height: 1.28;
+      overflow-wrap: anywhere;
       word-break: break-word;
     }
 
     .item-meta {
-      font-size: 12px;
+      font-size: clamp(11px, 3vw, 12px);
       color: var(--sufo-dark-muted);
       margin-top: 3px;
+      overflow-wrap: anywhere;
     }
 
     .item-right {
@@ -255,26 +301,29 @@
       flex-direction: column;
       align-items: flex-end;
       gap: 3px;
+      max-width: 42%;
     }
 
     .item-qty {
       font-weight: 800;
-      font-size: 17px;
+      font-size: clamp(15px, 4.2vw, 17px);
       color: var(--sufo-primary);
+      white-space: nowrap;
     }
 
     .item-qty.done {
       color: var(--sufo-green);
-      font-size: 15px;
+      font-size: clamp(13.5px, 3.7vw, 15px);
     }
 
     .status-badge {
-      font-size: 11px;
+      font-size: clamp(10px, 2.8vw, 11px);
       font-weight: 600;
       color: var(--sufo-dark-muted);
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
     }
 
     .status-badge.synced {
@@ -287,8 +336,9 @@
 
     .empty-state {
       text-align: center;
-      padding: 44px 20px;
+      padding: 36px 16px;
       color: var(--sufo-dark);
+      font-size: clamp(13.5px, 3.6vw, 15px);
       font-weight: 500;
       line-height: 1.5;
     }
@@ -296,10 +346,10 @@
     /* BUTTONS */
     .btn {
       width: 100%;
-      padding: 13px 16px;
+      padding: 12px 14px;
       border-radius: 11px;
       border: none;
-      font-size: 15px;
+      font-size: clamp(13.5px, 3.8vw, 15px);
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -307,6 +357,7 @@
       justify-content: center;
       gap: 8px;
       transition: opacity 0.15s;
+      text-align: center;
     }
 
     .btn:disabled {
@@ -342,13 +393,13 @@
 
     .section-card h3 {
       margin: 0 0 6px 0;
-      font-size: 16px;
+      font-size: clamp(15px, 4vw, 16px);
       color: var(--sufo-dark);
     }
 
     .section-card p {
       margin: 0 0 12px 0;
-      font-size: 13px;
+      font-size: clamp(12.5px, 3.4vw, 13.5px);
       line-height: 1.45;
       color: rgba(0, 13, 18, 0.78);
     }
@@ -369,29 +420,45 @@
       pointer-events: none;
     }
 
-    .bottom-nav {
+    .bottom-bar-bg {
       pointer-events: auto;
+      width: 100%;
       background: var(--sufo-cream);
       border-top: 1px solid rgba(0, 13, 18, 0.12);
-      padding: 6px 6px calc(8px + var(--safe-bottom)) 6px;
-      display: grid;
-      grid-template-columns: 1fr 1fr 84px 1fr 1fr;
-      align-items: center;
       box-shadow: 0 -2px 10px rgba(0, 13, 18, 0.12);
+      padding: 6px calc(4px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(4px + var(--safe-left));
+    }
+
+    .bottom-nav {
+      width: 100%;
+      max-width: var(--max-app-width);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) clamp(66px, 19vw, 84px) minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
     }
 
     .nav-btn {
       background: none;
       border: none;
-      padding: 6px 2px;
+      min-width: 0;
+      width: 100%;
+      padding: 5px 2px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
       color: rgba(0, 13, 18, 0.58);
-      font-size: 11px;
+      font-size: clamp(10px, 2.8vw, 11.5px);
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .nav-btn > span:last-child {
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .nav-btn.active {
@@ -403,9 +470,9 @@
     }
 
     .nav-icon-pill {
-      width: 44px;
-      height: 28px;
-      border-radius: 14px;
+      width: clamp(36px, 11vw, 44px);
+      height: 26px;
+      border-radius: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -415,10 +482,10 @@
       pointer-events: auto;
       position: fixed;
       left: 50%;
-      bottom: calc(26px + var(--safe-bottom));
+      bottom: calc(22px + var(--safe-bottom));
       transform: translateX(-50%);
-      width: 74px;
-      height: 74px;
+      width: clamp(60px, 17vw, 74px);
+      height: clamp(60px, 17vw, 74px);
       border-radius: 50%;
       border: 3px solid var(--sufo-cream);
       background: var(--sufo-primary);
@@ -429,6 +496,11 @@
       justify-content: center;
       cursor: pointer;
       z-index: 35;
+    }
+
+    .fab-qr svg {
+      width: clamp(28px, 8vw, 36px);
+      height: clamp(28px, 8vw, 36px);
     }
 
     .fab-qr:active {
@@ -443,56 +515,52 @@
       background: rgba(0, 13, 18, 0.62);
       z-index: 50;
       display: none;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: max(10px, var(--safe-top)) 10px max(10px, var(--safe-bottom)) 10px;
+      overflow-y: auto;
     }
 
     .modal-backdrop.open {
       display: flex;
     }
 
-    @media (min-height: 620px) {
-      .modal-backdrop {
-        align-items: center;
-      }
-    }
-
     .modal-box {
       width: 100%;
       max-width: 440px;
-      max-height: 90dvh;
+      max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--sufo-cream);
       color: var(--sufo-dark);
-      border-radius: 18px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: clamp(14px, 4vw, 18px);
       box-shadow: 0 12px 32px rgba(0, 13, 18, 0.35);
     }
 
     .modal-title {
-      font-size: 18px;
+      font-size: clamp(16px, 4.5vw, 18px);
       font-weight: 800;
-      margin: 0 0 12px 0;
+      margin: 0 0 10px 0;
       color: var(--sufo-dark);
     }
 
     .warn-banner {
       background: var(--sufo-warn-bg);
       color: var(--sufo-warn-text);
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-radius: 10px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      line-height: 1.4;
-      margin-bottom: 12px;
+      line-height: 1.38;
+      margin-bottom: 10px;
       display: flex;
       gap: 8px;
       align-items: flex-start;
     }
 
     .field {
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
 
     .field label {
@@ -505,12 +573,12 @@
 
     .field input {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 11px;
       border-radius: 10px;
       border: 1.5px solid rgba(76, 98, 103, 0.45);
       background: #ffffff;
       color: var(--sufo-dark);
-      font-size: 16px;
+      font-size: 16px; /* Zapobiega auto-zoomowi na iOS */
       outline: none;
     }
 
@@ -522,16 +590,16 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
 
     .unit-btn {
-      padding: 10px;
+      padding: 9px 6px;
       border-radius: 10px;
       border: 1.5px solid rgba(76, 98, 103, 0.4);
       background: #ffffff;
       color: var(--sufo-dark);
-      font-size: 14px;
+      font-size: clamp(13px, 3.6vw, 14px);
       font-weight: 700;
       cursor: pointer;
     }
@@ -545,7 +613,7 @@
     .calc-preview {
       font-size: 13px;
       font-weight: 700;
-      min-height: 19px;
+      min-height: 18px;
       margin-top: 4px;
       color: var(--sufo-primary);
     }
@@ -556,14 +624,14 @@
 
     .calc-keys {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 6px;
-      margin-top: 8px;
-      margin-bottom: 14px;
+      margin-top: 6px;
+      margin-bottom: 12px;
     }
 
     .calc-key {
-      padding: 11px 0;
+      padding: 10px 0;
       border-radius: 9px;
       border: none;
       background: rgba(147, 174, 180, 0.42);
@@ -584,9 +652,9 @@
 
     .modal-actions {
       display: grid;
-      grid-template-columns: 1fr 1.4fr;
-      gap: 10px;
-      margin-top: 6px;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+      margin-top: 4px;
     }
 
     /* FULLSCREEN CAMERA SCANNER OVERLAY */
@@ -605,10 +673,11 @@
     }
 
     .scanner-header {
-      padding: calc(14px + var(--safe-top)) 16px 14px 16px;
+      padding: calc(12px + var(--safe-top)) 14px 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       background: rgba(0, 13, 18, 0.9);
     }
 
@@ -618,13 +687,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
-      position: relative;
+      padding: 12px 12px calc(16px + var(--safe-bottom)) 12px;
+      min-height: 0;
     }
 
     #qr-reader {
       width: 100%;
-      max-width: 440px;
+      max-width: min(420px, 92vw);
+      max-height: 62dvh;
       border-radius: 14px;
       overflow: hidden;
       background: #000;
@@ -633,11 +703,12 @@
     #qr-reader video {
       border-radius: 14px;
       object-fit: cover;
+      max-height: 62dvh;
     }
 
     .scanner-hint {
-      margin-top: 14px;
-      font-size: 13px;
+      margin-top: 12px;
+      font-size: clamp(12px, 3.3vw, 13.5px);
       text-align: center;
       color: rgba(255, 253, 236, 0.85);
       max-width: 340px;
@@ -648,15 +719,15 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(112px + var(--safe-bottom));
+      bottom: calc(104px + var(--safe-bottom));
       transform: translateX(-50%) translateY(20px);
       background: var(--sufo-dark);
       color: var(--sufo-cream);
-      padding: 11px 16px;
+      padding: 10px 14px;
       border-radius: 10px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
-      max-width: calc(100% - 28px);
+      max-width: calc(100vw - 24px);
       text-align: center;
       opacity: 0;
       pointer-events: none;
@@ -673,20 +744,42 @@
     .hidden {
       display: none !important;
     }
+
+    /* DODATKOWE DOSTOSOWANIE DLA MAŁYCH / NISKICH EKRANÓW */
+    @media (max-width: 360px), (max-height: 680px) {
+      .modal-box {
+        padding: 12px;
+      }
+      .field {
+        margin-bottom: 8px;
+      }
+      .field input {
+        padding: 8px 10px;
+      }
+      .calc-key {
+        padding: 8px 0;
+        font-size: 16px;
+      }
+      .btn {
+        padding: 10px 12px;
+      }
+    }
   </style>
 </head>
 <body>
 
   <!-- GÓRNY PASEK -->
   <header class="topbar">
-    <div class="brand">
-     <img src="ic_sufo_logo.svg" alt="SUFO" style="height: 50px; width: auto; max-width: 200px; flex-shrink: 0;" />
-      <div class="title-wrap">
-        <span class="title-main">Spis z natury</span>
-        <span class="title-sub" id="sync-status-label">Wszystko zsynchronizowane</span>
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="ic_sufo_logo.svg" alt="SUFO" class="brand-logo" />
+        <div class="title-wrap">
+          <span class="title-main">Spis z natury</span>
+          <span class="title-sub" id="sync-status-label">Wszystko zsynchronizowane</span>
+        </div>
       </div>
+      <button class="icon-btn" id="btn-manual-add" title="Wpisz ręcznie" aria-label="Wpisz ręcznie">+</button>
     </div>
-    <button class="icon-btn" id="btn-manual-add" title="Wpisz ręcznie" aria-label="Wpisz ręcznie">+</button>
   </header>
 
   <!-- GŁÓWNA TREŚĆ -->
@@ -773,35 +866,37 @@
 
   <!-- DOLNY PASEK + CENTRALNY PRZYCISK QR -->
   <div class="bottom-wrap">
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="0">
-        <span class="nav-icon-pill">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
-        </span>
-        <span>Spis</span>
-      </button>
-      <button class="nav-btn" data-tab="1">
-        <span class="nav-icon-pill">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
-        </span>
-        <span>Katalog</span>
-      </button>
-      <div></div>
-      <button class="nav-btn" data-tab="2">
-        <span class="nav-icon-pill">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V7"/><path d="m8 11 4-4 4 4"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/></svg>
-        </span>
-        <span>Eksport</span>
-      </button>
-      <button class="nav-btn" data-tab="3">
-        <span class="nav-icon-pill">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </span>
-        <span>Opcje</span>
-      </button>
-    </nav>
+    <div class="bottom-bar-bg">
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="0">
+          <span class="nav-icon-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+          </span>
+          <span>Spis</span>
+        </button>
+        <button class="nav-btn" data-tab="1">
+          <span class="nav-icon-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          </span>
+          <span>Katalog</span>
+        </button>
+        <div></div>
+        <button class="nav-btn" data-tab="2">
+          <span class="nav-icon-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V7"/><path d="m8 11 4-4 4 4"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/></svg>
+          </span>
+          <span>Eksport</span>
+        </button>
+        <button class="nav-btn" data-tab="3">
+          <span class="nav-icon-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span>Opcje</span>
+        </button>
+      </nav>
+    </div>
     <button class="fab-qr" id="btn-open-scanner" aria-label="Skanuj kod QR">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
         <rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/>
         <path d="M13 13h2v2h-2zM16 16h1v1h-1z"/>
@@ -869,7 +964,7 @@
   <!-- EKRAN SKANERA APARATU -->
   <div class="scanner-overlay" id="scanner-overlay">
     <div class="scanner-header">
-      <strong style="font-size: 16px;">Skanuj kod QR lub kreskowy</strong>
+      <strong style="font-size: 15px;">Skanuj kod QR lub kreskowy</strong>
       <button class="icon-btn" id="btn-close-scanner" aria-label="Zamknij skaner">✕</button>
     </div>
     <div class="scanner-body">
@@ -885,18 +980,19 @@
     // --- KONFIGURACJA DOMYŚLNA ---
     const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxSimXj_1ResY1EuN_RB2M4_H2WpZwVx6r_T73cPHwccjyktXJLxZ6XjukIsmOF-JOpmQ/exec";
     const KEYS = {
-  INVENTORY: "sufo_inventory_v1",
-  CATALOG: "sufo_catalog_v1",
-  URL: "sufo_sheet_url_v1"
-};
- // Wygeneruj ikonę karty (favicon) i ikonę PNG dla iOS na bazie ic_sufo_logo.svg
+      INVENTORY: "sufo_inventory_v1",
+      CATALOG: "sufo_catalog_v1",
+      URL: "sufo_sheet_url_v1"
+    };
+
+    // Wygeneruj ikonę karty (favicon) i ikonę PNG dla iOS na bazie ic_sufo_logo.svg
     (function setupBrandIcons() {
       const img = new Image();
       img.onload = function () {
         try {
           const iw = img.naturalWidth || img.width || 180;
           const ih = img.naturalHeight || img.height || 180;
-          const scale = Math.min(175 / iw, 175 / ih);
+          const scale = Math.min(165 / iw, 165 / ih);
           const w = iw * scale;
           const h = ih * scale;
           const x = (180 - w) / 2;
@@ -918,8 +1014,8 @@
 
           // 2. Zaokrąglony kafelek dla karty przeglądarki (favicon)
           const cFav = document.createElement("canvas");
-          cFav.width = 225;
-          cFav.height = 225;
+          cFav.width = 180;
+          cFav.height = 180;
           const ctxFav = cFav.getContext("2d");
           const r = 36;
           ctxFav.fillStyle = "#4C6267";
@@ -971,7 +1067,7 @@
       localStorage.setItem(KEYS.URL, sheetUrl);
     }
 
-    // --- BEZPIECZNY PARSER MINIKALKULATORA (BEZ eval) ---
+    // --- BEZPIECZNY PARSER MINIKALKULATORA ---
     function evaluateQuantity(raw) {
       const expr = (raw || "")
         .replace(/,/g, ".")
@@ -1209,7 +1305,6 @@
       renderCatalog();
     });
 
-    // Kliknięcie karty na liście Spis lub Katalog
     document.body.addEventListener("click", (e) => {
       const card = e.target.closest("[data-open-code]");
       if (card) {
@@ -1280,7 +1375,6 @@
 
       entryModal.classList.add("open");
 
-      // Automatyczny fokus: jeśli kod i nazwa są już wypełnione, od razu przeskocz do pola ilości
       setTimeout(() => {
         if (elCode.value && elName.value) elExpr.focus();
         else if (elCode.value) elName.focus();
@@ -1416,7 +1510,7 @@
     document.getElementById("btn-open-scanner").addEventListener("click", openScanner);
     document.getElementById("btn-close-scanner").addEventListener("click", closeScanner);
 
-    // --- SYNCHRONIZACJA Z ARKUSZEM GOOGLE (BEZ PREFLIGHT CORS) ---
+    // --- SYNCHRONIZACJA Z ARKUSZEM GOOGLE ---
     document.getElementById("btn-push-cloud").addEventListener("click", async () => {
       if (isSyncing) return;
       if (!sheetUrl) {
@@ -1446,7 +1540,6 @@
       });
 
       try {
-        // text/plain omija zapytanie OPTIONS (CORS preflight), a Google Apps Script poprawnie parsuje e.postData.contents
         const resp = await fetch(sheetUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
